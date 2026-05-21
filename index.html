@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retail Basis Checker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+  :root {
+    --bg:#0d1117; --panel:#161b22; --panel-2:#1c232d; --line:#2a323d;
+    --ink:#e6edf3; --ink-dim:#8b97a6; --ink-faint:#5a6573;
+    --green:#2ea043; --green-soft:#1a5e2a; --amber:#d29922; --amber-soft:#6b4e10;
+    --red:#da3633; --red-soft:#6e1c1a; --accent:#58a6ff;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:var(--bg);
+    background-image:radial-gradient(circle at 15% 0%, rgba(88,166,255,0.05) 0%, transparent 40%),radial-gradient(circle at 85% 100%, rgba(46,160,67,0.04) 0%, transparent 40%);
+    color:var(--ink); font-family:'IBM Plex Mono',monospace; min-height:100vh;
+    display:flex; justify-content:center; padding:48px 20px; line-height:1.5;
+  }
+  .wrap { width:100%; max-width:680px; }
+  .topbar { display:flex; justify-content:flex-end; margin-bottom:18px; }
+  .lang { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .lang button { background:var(--panel); border:none; color:var(--ink-dim); font-family:inherit; font-size:12px; padding:6px 14px; cursor:pointer; transition:all 0.15s; }
+  .lang button.active { background:rgba(88,166,255,0.12); color:var(--accent); }
+  header { margin-bottom:36px; }
+  .eyebrow { font-size:11px; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:14px; }
+  h1 { font-family:'Fraunces',serif; font-weight:600; font-size:38px; line-height:1.1; letter-spacing:-0.01em; margin-bottom:16px; }
+  .tagline { color:var(--ink-dim); font-size:14px; max-width:520px; }
+  .tagline strong { color:var(--ink); font-weight:500; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:26px; margin-bottom:18px; }
+  .card-label { font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:18px; }
+  .field { margin-bottom:22px; }
+  .field:last-child { margin-bottom:0; }
+  .field-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .field-head label { font-size:13px; color:var(--ink); }
+  .field-val { font-size:15px; font-weight:600; color:var(--accent); }
+  input[type="range"] { -webkit-appearance:none; width:100%; height:4px; background:var(--panel-2); border-radius:4px; outline:none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--accent); cursor:pointer; border:3px solid var(--bg); box-shadow:0 0 0 1px var(--accent); }
+  input[type="range"]::-moz-range-thumb { width:18px; height:18px; border-radius:50%; background:var(--accent); cursor:pointer; border:3px solid var(--bg); }
+  .seg { display:flex; gap:8px; }
+  .seg button { flex:1; background:var(--panel-2); border:1px solid var(--line); color:var(--ink-dim); font-family:inherit; font-size:12px; padding:10px 6px; border-radius:8px; cursor:pointer; transition:all 0.15s; }
+  .seg button .fee { display:block; font-size:10px; color:var(--ink-faint); margin-top:3px; }
+  .seg button.active { border-color:var(--accent); color:var(--ink); background:rgba(88,166,255,0.08); }
+  .seg button.active .fee { color:var(--accent); }
+  .verdict { border-radius:14px; padding:28px; margin-bottom:18px; border:1px solid var(--line); transition:all 0.2s; }
+  .verdict-tier { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+  .dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
+  .verdict-title { font-family:'Fraunces',serif; font-size:26px; font-weight:600; }
+  .verdict-sub { font-size:13px; color:var(--ink-dim); margin-left:24px; }
+  .v-red { background:linear-gradient(180deg, rgba(218,54,51,0.10), transparent); border-color:var(--red-soft); }
+  .v-amber { background:linear-gradient(180deg, rgba(210,153,34,0.10), transparent); border-color:var(--amber-soft); }
+  .v-green { background:linear-gradient(180deg, rgba(46,160,67,0.10), transparent); border-color:var(--green-soft); }
+  .v-red .dot { background:var(--red); box-shadow:0 0 12px var(--red); }
+  .v-amber .dot { background:var(--amber); box-shadow:0 0 12px var(--amber); }
+  .v-green .dot { background:var(--green); box-shadow:0 0 12px var(--green); }
+  .v-red .verdict-title { color:#ff7b72; }
+  .v-amber .verdict-title { color:#e3b341; }
+  .v-green .verdict-title { color:#56d364; }
+  .breakdown { padding:4px 2px; }
+  .calc-row { display:flex; justify-content:space-between; align-items:center; padding:11px 0; font-size:14px; border-bottom:1px solid var(--line); }
+  .calc-row:last-child { border-bottom:none; }
+  .calc-label { color:var(--ink-dim); }
+  .calc-label small { display:block; color:var(--ink-faint); font-size:11px; }
+  .calc-num { font-weight:600; font-variant-numeric:tabular-nums; }
+  .calc-row.total { margin-top:6px; padding-top:16px; border-top:2px solid var(--line); }
+  .calc-row.total .calc-label { color:var(--ink); font-size:15px; }
+  .calc-row.total .calc-num { font-size:20px; }
+  .num-pos { color:#56d364; }
+  .num-neg { color:#ff7b72; }
+  .num-neutral { color:var(--ink); }
+  .action-text { font-size:14px; color:var(--ink); line-height:1.6; }
+  .action-text .hl { color:var(--accent); font-weight:600; }
+  footer { margin-top:28px; font-size:11px; color:var(--ink-faint); line-height:1.7; }
+  footer .disclaimer { margin-top:10px; padding-top:12px; border-top:1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="lang" id="lang">
+      <button data-lang="zh" class="active">中</button>
+      <button data-lang="en">EN</button>
+    </div>
+  </div>
+  <header>
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1 id="h1"></h1>
+    <p class="tagline" id="tagline"></p>
+  </header>
+  <div class="card">
+    <div class="card-label" id="lblInputs"></div>
+    <div class="field">
+      <div class="field-head"><label id="lblBasis"></label><span class="field-val" id="basisVal"></span></div>
+      <input type="range" id="basis" min="-20" max="120" value="5" step="0.1">
+    </div>
+    <div class="field">
+      <div class="field-head"><label id="lblTier"></label><span class="field-val" id="tierName"></span></div>
+      <div class="seg" id="tier">
+        <button data-spot="26" data-perp="5" data-key="retail" class="active"></button>
+        <button data-spot="16" data-perp="2.5" data-key="adv"></button>
+        <button data-spot="10" data-perp="1" data-key="vip"></button>
+      </div>
+    </div>
+  </div>
+  <div class="verdict v-red" id="verdict">
+    <div class="verdict-tier"><span class="dot"></span><span class="verdict-title" id="verdictTitle"></span></div>
+    <div class="verdict-sub" id="verdictSub"></div>
+  </div>
+  <div class="card">
+    <div class="card-label" id="lblWhy"></div>
+    <div class="breakdown">
+      <div class="calc-row"><span class="calc-label" id="rowBasisLbl"></span><span class="calc-num num-neutral" id="cBasis"></span></div>
+      <div class="calc-row"><span class="calc-label" id="rowCostLbl"></span><span class="calc-num num-neg" id="cCost"></span></div>
+      <div class="calc-row total"><span class="calc-label" id="rowNetLbl"></span><span class="calc-num" id="cNet"></span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label" id="lblAction"></div>
+    <p class="action-text" id="action"></p>
+  </div>
+  <footer><span id="footMethod"></span><div class="disclaimer" id="footDisc"></div></footer>
+</div>
+<script>
+  const HALF_SPREAD=0.5, SLIPPAGE=1.0;
+  const T = {
+    zh: {
+      eyebrow:"Spot–Perp 基差 · 零售摩擦模型", h1:"Retail Basis Checker",
+      tagline:'输入当前 spot–perp 基差，估算它在<strong>零售手续费和滑点</strong>之下还剩多少净边际——判断这是真机会，还是被摩擦吃掉的假信号。',
+      lblInputs:"Inputs · 输入", lblBasis:"当前基差 Current basis", lblTier:"费率档位 Fee tier",
+      tiers:{retail:"零售 Retail",adv:"进阶 Advanced",vip:"做市/VIP Maker"},
+      tierNames:{retail:"零售 taker",adv:"进阶 taker",vip:"做市/VIP"},
+      lblWhy:"Why · 估算过程", rowBasis:'当前基差<small>你观察到的 spot–perp 价差</small>',
+      rowCost:(s,p)=>`往返成本 Round-trip cost<small>2 × (spot ${s} + perp ${p})</small>`,
+      rowNet:"净边际 Net edge", lblAction:"Action · 建议动作", bps:"bps",
+      verdict:{red:{t:"Not worth it · 不值得看",s:"摩擦把这个机会完全吃掉了。"},amber:{t:"Watch · 值得观察",s:"勉强为正，但边际很薄、容错很低。"},green:{t:"Real edge · 有真实边际",s:"在该费率假设下，扣完摩擦仍有可观净边际。"}},
+      action:{red:(b,rt,be)=>`现在<span class="hl">忽略</span>这个机会。当前基差 ${b} bps 还不足以覆盖 ${rt} bps 的往返成本——只有当基差超过 <span class="hl">${be} bps</span>（保本线）时再回来看。`,amber:(net)=>`把它<span class="hl">加入观察名单</span>。净边际 ${net} bps 为正但很薄，真实滑点或规模稍大就可能转负。等基差进一步走阔、或确认深度充足再考虑。`,green:(net)=>`这里<span class="hl">有真实的净边际</span>（${net} bps）。仍需用真实订单规模验证深度与滑点假设，但在当前费率下这个基差值得认真评估。`},
+      footMethod:"成本模型：每条腿 = taker fee + half-spread (0.5 bps) + slippage (1.0 bps)；往返 = 2 × (spot 腿 + perp 腿)，含进场与出场共四次触达。基差与成本均以 basis points（1 bp = 0.01%）计。",
+      footDisc:"这是一个研究/教育用的摩擦估算工具，使用简化的静态成本假设，非交易建议、非财务建议。实际成本随市场深度、订单规模和时点变化。",
+    },
+    en: {
+      eyebrow:"Spot–Perp Basis · Retail Friction Model", h1:"Retail Basis Checker",
+      tagline:'Enter the current spot–perp basis and estimate how much net edge survives <strong>retail fees and slippage</strong> — telling a real opportunity apart from a signal that friction quietly eats.',
+      lblInputs:"Inputs", lblBasis:"Current basis", lblTier:"Fee tier",
+      tiers:{retail:"Retail",adv:"Advanced",vip:"Maker / VIP"},
+      tierNames:{retail:"Retail taker",adv:"Advanced taker",vip:"Maker / VIP"},
+      lblWhy:"Why · the estimate", rowBasis:'Current basis<small>the spot–perp spread you observe</small>',
+      rowCost:(s,p)=>`Round-trip cost<small>2 × (spot ${s} + perp ${p})</small>`,
+      rowNet:"Net edge", lblAction:"Action", bps:"bps",
+      verdict:{red:{t:"Not worth it",s:"Friction eats the whole opportunity."},amber:{t:"Watch",s:"Barely positive — a thin edge with little margin for error."},green:{t:"Real edge",s:"Under this fee assumption, real net edge remains after friction."}},
+      action:{red:(b,rt,be)=>`<span class="hl">Ignore</span> this one for now. A basis of ${b} bps doesn't cover the ${rt} bps round-trip cost — come back only when the basis clears <span class="hl">${be} bps</span> (the breakeven line).`,amber:(net)=>`<span class="hl">Add it to a watchlist</span>. The ${net} bps net edge is positive but thin — a bit more real slippage or size could flip it negative. Wait for the basis to widen or confirm there's enough depth.`,green:(net)=>`There's <span class="hl">real net edge</span> here (${net} bps). You still need to verify depth and slippage at real order size, but at this fee tier the basis is worth a serious look.`},
+      footMethod:"Cost model: each leg = taker fee + half-spread (0.5 bps) + slippage (1.0 bps); round-trip = 2 × (spot leg + perp leg), covering entry and exit, four touches total. Basis and cost are in basis points (1 bp = 0.01%).",
+      footDisc:"A research / educational friction estimator using simplified static cost assumptions. Not trading or financial advice. Real costs vary with market depth, order size and timing.",
+    }
+  };
+  let lang='zh', spotFee=26, perpFee=5, tierKey='retail';
+  const basisEl=document.getElementById('basis');
+  function legCost(f){return f+HALF_SPREAD+SLIPPAGE;}
+  function sgn(n){const s=n>0?'+':(n<0?'−':'');return s+Math.abs(n).toFixed(1);}
+  function render(){
+    const t=T[lang];
+    const basis=parseFloat(basisEl.value);
+    const spotLeg=legCost(spotFee), perpLeg=legCost(perpFee);
+    const roundTrip=2*(spotLeg+perpLeg);
+    const netEdge=basis-roundTrip;
+    document.getElementById('eyebrow').textContent=t.eyebrow;
+    document.getElementById('h1').textContent=t.h1;
+    document.getElementById('tagline').innerHTML=t.tagline;
+    document.getElementById('lblInputs').textContent=t.lblInputs;
+    document.getElementById('lblBasis').textContent=t.lblBasis;
+    document.getElementById('lblTier').textContent=t.lblTier;
+    document.getElementById('lblWhy').textContent=t.lblWhy;
+    document.getElementById('lblAction').textContent=t.lblAction;
+    document.getElementById('rowBasisLbl').innerHTML=t.rowBasis;
+    document.getElementById('rowNetLbl').textContent=t.rowNet;
+    document.getElementById('footMethod').textContent=t.footMethod;
+    document.getElementById('footDisc').textContent=t.footDisc;
+    [...document.getElementById('tier').children].forEach(b=>{
+      const k=b.dataset.key;
+      b.innerHTML=`${t.tiers[k]}<span class="fee">${b.dataset.spot} / ${b.dataset.perp} bps</span>`;
+      b.classList.toggle('active',k===tierKey);
+    });
+    document.getElementById('basisVal').textContent=sgn(basis)+' '+t.bps;
+    document.getElementById('tierName').textContent=t.tierNames[tierKey];
+    document.getElementById('cBasis').textContent=sgn(basis);
+    document.getElementById('cBasis').className='calc-num '+(basis>=0?'num-neutral':'num-neg');
+    document.getElementById('rowCostLbl').innerHTML=t.rowCost(spotLeg.toFixed(1),perpLeg.toFixed(1));
+    document.getElementById('cCost').textContent='−'+roundTrip.toFixed(1);
+    const netEl=document.getElementById('cNet');
+    netEl.textContent=sgn(netEdge)+' '+t.bps;
+    netEl.className='calc-num '+(netEdge>0?'num-pos':'num-neg');
+    const v=document.getElementById('verdict');
+    v.classList.remove('v-red','v-amber','v-green');
+    const title=document.getElementById('verdictTitle'), sub=document.getElementById('verdictSub'), action=document.getElementById('action');
+    if(netEdge<=0){ v.classList.add('v-red'); title.textContent=t.verdict.red.t; sub.textContent=t.verdict.red.s; action.innerHTML=t.action.red(sgn(basis),roundTrip.toFixed(1),roundTrip.toFixed(1)); }
+    else if(netEdge<10){ v.classList.add('v-amber'); title.textContent=t.verdict.amber.t; sub.textContent=t.verdict.amber.s; action.innerHTML=t.action.amber(sgn(netEdge)); }
+    else { v.classList.add('v-green'); title.textContent=t.verdict.green.t; sub.textContent=t.verdict.green.s; action.innerHTML=t.action.green(sgn(netEdge)); }
+  }
+  basisEl.addEventListener('input',render);
+  document.getElementById('tier').addEventListener('click',(e)=>{const btn=e.target.closest('button');if(!btn)return;tierKey=btn.dataset.key;spotFee=parseFloat(btn.dataset.spot);perpFee=parseFloat(btn.dataset.perp);render();});
+  document.getElementById('lang').addEventListener('click',(e)=>{const btn=e.target.closest('button');if(!btn)return;lang=btn.dataset.lang;document.documentElement.lang=lang;[...document.getElementById('lang').children].forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));render();});
+  render();
+</script>
+</body>
+</html>
